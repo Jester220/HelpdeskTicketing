@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LayoutShell from '../components/LayoutShell';
 import HealthStatusCard from '../components/HealthStatusCard';
-import TempAuthPanel from '../components/TempAuthPanel';
+import JwtSessionPanel from '../components/JwtSessionPanel';
 import ArchitectureGrid from '../components/ArchitectureGrid';
 import { fetchHealthStatus } from '../services/api';
 
@@ -34,14 +34,14 @@ export default function HomePage() {
       <div className="space-y-6">
         <div className="flex flex-col gap-1">
           <h2 className="text-xl font-semibold tracking-tight text-slate-900">
-            Workspace Foundation
+            Workspace Overview
           </h2>
           <p className="text-sm text-slate-600">
-            Verify Express API connectivity, MySQL database health, and temporary{' '}
+            Authenticated session active via JWT middleware. Inspect system health, verify{' '}
             <code className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-800">
-              x-user-id
+              req.user
             </code>{' '}
-            authentication before building F1–F6 modules.
+            claims, and monitor shared schema status.
           </p>
         </div>
 
@@ -51,7 +51,7 @@ export default function HomePage() {
           onRefresh={loadHealth}
         />
 
-        <TempAuthPanel />
+        <JwtSessionPanel />
 
         <ArchitectureGrid />
       </div>

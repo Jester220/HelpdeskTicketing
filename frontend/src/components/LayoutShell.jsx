@@ -8,17 +8,20 @@ import {
   Menu,
   X,
   LifeBuoy,
+  LogOut,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Workspace Overview', icon: LayoutDashboard, active: true },
-  { id: 'tickets', label: 'Tickets Queue', icon: Ticket, tag: 'F3 / F4' },
-  { id: 'assignments', label: 'Assignment & Audit', icon: UserCheck, tag: 'F5 / F6' },
-  { id: 'auth', label: 'Auth & Security', icon: ShieldCheck, tag: 'F1 / F2' },
+  { id: 'auth', label: 'Auth & Security', icon: ShieldCheck, tag: 'Active', active: false },
+  { id: 'tickets', label: 'Tickets Queue', icon: Ticket, tag: 'F3 / F4', active: false },
+  { id: 'assignments', label: 'Assignment & Audit', icon: UserCheck, tag: 'F5 / F6', active: false },
 ];
 
 export default function LayoutShell({ children, healthData }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { user, logout } = useAuth();
 
   const isHealthy = healthData?.ok && healthData?.data?.database === 'connected';
 
@@ -153,11 +156,19 @@ export default function LayoutShell({ children, healthData }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
-              Foundation v1.0
-            </span>
+          <div className="flex items-center gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="text-xs font-semibold text-slate-900">{user?.name}</p>
+              <p className="font-mono text-[11px] uppercase text-slate-500">{user?.role}</p>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </button>
           </div>
         </header>
 
