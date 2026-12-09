@@ -1,40 +1,83 @@
+const jwt = require('jsonwebtoken');
+const env = require('../config/env');
 const { query } = require('../database');
 
 /**
- * TEMPORARY AUTHENTICATION MIDDLEWARE
+ * CENTRAL JWT AUTHENTICATION MIDDLEWARE
  * --------------------------------------------------------------------------
- * Reads `x-user-id` from request headers, loads the matching user record
- * from MySQL, and attaches it to `req.user`.
- *
- * Isolated in this single file so it can be cleanly replaced with real JWT
- * authentication when implementing F1 and F2.
+ * Verifies the Bearer JWT from the Authorization header, loads the user
+ * from MySQL, verifies `token_version` to reject sessions invalidated by
+ * password resets, and attaches `{ id, name, email, role, created_at }` to
+ * `req.user`.
  */
 async function authenticate(req, res, next) {
   try {
-    const rawUserId = req.headers['x-user-id'];
-    const userIdStr = typeof rawUserId === 'string' ? rawUserId.trim() : '';
-
-    if (!/^[1-9]\d*$/.test(userIdStr)) {
+    const authHeader = req.headers.authorization;
+    if (typeof authHeader !== 'string' || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({
         success: false,
-        message: 'Unauthorized: missing or invalid x-user-id header.',
+        message: 'Unauthorized: missing or invalid Authorization header.',
       });
     }
 
-    const userId = Number(userIdStr);
+    const token = authHeader.slice(7).trim();
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized: authentication token is empty.',
+      });
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(token, env.jwt.secret);
+    } catch (err) {
+      return res.status(401).json({
+        success: false,
+        message:
+          err.name === 'TokenExpiredError'
+            ? 'Unauthorized: session has expired. Please log in again.'
+            : 'Unauthorized: invalid authentication token.',
+      });
+    }
+
+    const userId = Number(decoded?.userId);
+    const tokenVersion = Number(decoded?.tokenVersion);
+    if (!Number.isInteger(userId) || userId <= 0 || !Number.isInteger(tokenVersion)) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized: malformed token payload.',
+      });
+    }
+
     const rows = await query(
-      'SELECT id, name, email, role, created_at FROM users WHERE id = ? LIMIT 1',
+      'SELECT id, name, email, role, token_version, created_at FROM users WHERE id = ? LIMIT 1',
       [userId]
     );
 
     if (!rows || rows.length === 0) {
       return res.status(401).json({
         success: false,
-        message: 'Unauthorized: user not found.',
+        message: 'Unauthorized: user account no longer exists.',
       });
     }
 
-    req.user = rows[0];
+    const user = rows[0];
+    if (Number(user.token_version) !== tokenVersion) {
+      return res.status(401).json({
+        success: false,
+        message: 'Unauthorized: session is no longer valid. Please log in again.',
+      });
+    }
+
+    req.user = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      created_at: user.created_at,
+    };
+
     return next();
   } catch (error) {
     return next(error);

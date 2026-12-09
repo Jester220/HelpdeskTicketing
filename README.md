@@ -1,6 +1,6 @@
 # Helpdesk Ticketing System (SE331 Lab Final)
 
-Shared project foundation for the 3-member **Helpdesk Ticketing System** built with **React + Vite + Tailwind CSS**, **Node.js + Express.js**, and **MySQL (`mysql2`)** for **XAMPP / phpMyAdmin**.
+Helpdesk Ticketing System built with **React + Vite + Tailwind CSS**, **Node.js + Express.js**, and **MySQL (`mysql2`)** for **XAMPP / phpMyAdmin**.
 
 ---
 
@@ -17,22 +17,24 @@ Shared project foundation for the 3-member **Helpdesk Ticketing System** built w
 │       ├── server.js         # Entry point & initial MySQL check
 │       ├── config/
 │       │   ├── db.js         # mysql2/promise connection pool
-│       │   └── env.js        # Environment variable loader
+│       │   └── env.js        # Environment & JWT config loader
 │       ├── controllers/
-│       │   ├── authController.js
+│       │   ├── authController.js    # F1 & F2: signup, login, me, forgot/reset password
 │       │   └── healthController.js
 │       ├── database/
 │       │   └── index.js      # Parameterized query() & testConnection()
 │       ├── middleware/
-│       │   ├── authMiddleware.js  # Isolated temporary x-user-id auth
-│       │   └── errorHandler.js    # 404 and error handling middleware
+│       │   ├── authMiddleware.js    # Central JWT auth + token_version check
+│       │   └── errorHandler.js      # 404 and error handling middleware
 │       └── routes/
 │           ├── authRoutes.js
 │           ├── healthRoutes.js
 │           └── index.js
 ├── database/
-│   ├── schema.sql            # Database & table definitions (4 tables)
-│   └── seed.sql              # Bcrypt-hashed users, sample tickets & logs
+│   ├── schema.sql            # Full schema (users, tickets, ticket_logs, password_reset_tokens)
+│   ├── seed.sql              # Bcrypt-hashed users, sample tickets & logs
+│   └── migrations/
+│       └── 001_add_token_version.sql  # Adds token_version to existing users table
 ├── frontend/
 │   ├── .env                  # Frontend Vite API base URL (gitignored)
 │   ├── .env.example          # Frontend env template
@@ -40,16 +42,23 @@ Shared project foundation for the 3-member **Helpdesk Ticketing System** built w
 │   ├── package.json
 │   ├── vite.config.js        # Vite + Tailwind v4 + /api proxy
 │   └── src/
-│       ├── App.jsx
+│       ├── App.jsx           # React Router + Protected/Public routes
 │       ├── main.jsx
 │       ├── index.css
+│       ├── context/
+│       │   └── AuthContext.jsx
 │       ├── components/
 │       │   ├── ArchitectureGrid.jsx
+│       │   ├── AuthLayout.jsx
 │       │   ├── HealthStatusCard.jsx
-│       │   ├── LayoutShell.jsx
-│       │   └── TempAuthPanel.jsx
+│       │   ├── JwtSessionPanel.jsx
+│       │   └── LayoutShell.jsx
 │       ├── pages/
-│       │   └── HomePage.jsx
+│       │   ├── ForgotPasswordPage.jsx
+│       │   ├── HomePage.jsx
+│       │   ├── LoginPage.jsx
+│       │   ├── ResetPasswordPage.jsx
+│       │   └── SignupPage.jsx
 │       └── services/
 │           └── api.js
 ├── .gitignore
@@ -62,21 +71,8 @@ Shared project foundation for the 3-member **Helpdesk Ticketing System** built w
 
 1. Open **XAMPP Control Panel** and start **Apache** and **MySQL**.
 2. Open **phpMyAdmin** at `http://localhost/phpmyadmin`.
-3. Click **Import** (or **SQL**), select [`database/schema.sql`](database/schema.sql), and run it. This creates the `helpdesk_db` database and the 4 tables:
-   - `users` (`id`, `name`, `email`, `password`, `role`, `created_at`)
-   - `tickets` (`id`, `code`, `title`, `description`, `category`, `priority`, `status`, `created_by`, `assigned_to`, `created_at`, `resolution_note`)
-   - `ticket_logs` (`id`, `ticket`, `changed_by`, `old_status`, `new_status`, `changed_at`)
-   - `password_reset_tokens` (`id`, `user_id`, `token_hash`, `expires_at`, `used_at`, `created_at`)
-4. Import [`database/seed.sql`](database/seed.sql) into `helpdesk_db` to insert the test accounts, sample tickets, and sample status logs.
-
-### Optional CLI Import
-
-If `mysql` is in your PATH (for example `C:\xampp\mysql\bin\mysql.exe`):
-
-```powershell
-mysql -u root < database/schema.sql
-mysql -u root helpdesk_db < database/seed.sql
-```
+3. For a **fresh setup**, import [`database/schema.sql`](database/schema.sql) and then [`database/seed.sql`](database/seed.sql).
+4. If you **already imported** the earlier foundation `schema.sql`, run [`database/migrations/001_add_token_version.sql`](database/migrations/001_add_token_version.sql) in `helpdesk_db` to add `users.token_version`.
 
 ---
 
@@ -84,23 +80,23 @@ mysql -u root helpdesk_db < database/seed.sql
 
 ### Backend (`backend/.env`)
 
-Copy `backend/.env.example` to `backend/.env` if it does not already exist, and adjust credentials if your XAMPP MySQL uses a password or custom port:
-
 ```env
 PORT=5000
 NODE_ENV=development
 CORS_ORIGIN=http://localhost:5173
+FRONTEND_URL=http://localhost:5173
 
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=
 DB_NAME=helpdesk_db
+
+JWT_SECRET=se331_helpdesk_dev_jwt_secret_2026_change_in_prod
+JWT_EXPIRES_IN=7d
 ```
 
 ### Frontend (`frontend/.env`)
-
-Copy `frontend/.env.example` to `frontend/.env` (already configured to use the Vite `/api` proxy by default):
 
 ```env
 VITE_API_BASE_URL=/api
@@ -108,7 +104,7 @@ VITE_API_BASE_URL=/api
 
 ---
 
-## Installation & Running
+## Running the Application
 
 ### 1. Start the Backend
 
@@ -119,12 +115,17 @@ npm run dev
 ```
 
 - Server runs at `http://localhost:5000`
-- Health check endpoint: `GET http://localhost:5000/api/health`
-- Temporary auth test endpoint: `GET http://localhost:5000/api/auth/me` (requires `x-user-id` header)
+- Public endpoints:
+  - `GET /api/health`
+  - `POST /api/auth/register` (always assigns role `user`, rejects admin/agent signup)
+  - `POST /api/auth/login`
+  - `POST /api/auth/forgot-password` (prints 15-minute single-use reset link to backend console)
+  - `GET /api/auth/reset-password/validate?token=...`
+  - `POST /api/auth/reset-password` (updates bcrypt password, marks token used, increments `token_version`)
+- Protected endpoints (`Authorization: Bearer <token>`):
+  - `GET /api/auth/me`
 
 ### 2. Start the Frontend
-
-Open a second terminal:
 
 ```powershell
 cd frontend
@@ -133,19 +134,18 @@ npm run dev
 ```
 
 - Frontend runs at `http://localhost:5173`
-
-### 3. Production Build Check (Frontend)
-
-```powershell
-cd frontend
-npm run build
-```
+- Pages:
+  - `/login` — Sign in
+  - `/signup` — Public user registration
+  - `/forgot-password` — Request 15-minute reset link
+  - `/reset-password?token=...` — Validate token and reset password
+  - `/` — Protected workspace overview (requires valid JWT)
 
 ---
 
 ## Seeded Test Accounts
 
-All seeded accounts use the same plaintext password: **`Password123!`** (stored as bcrypt hashes in `database/seed.sql`).
+All seeded accounts use the password **`Password123!`**:
 
 | ID | Name | Email | Role | Password |
 |----|------|-------|------|----------|
@@ -157,21 +157,11 @@ All seeded accounts use the same plaintext password: **`Password123!`** (stored 
 
 ---
 
-## Temporary Authentication Middleware
+## JWT Authentication Middleware for Teammates (F3–F6)
 
-[`backend/src/middleware/authMiddleware.js`](backend/src/middleware/authMiddleware.js) provides `authenticate`:
+[`backend/src/middleware/authMiddleware.js`](backend/src/middleware/authMiddleware.js) exports `authenticate`:
 
-- Reads the `x-user-id` request header.
-- Queries MySQL (`users`) using a parameterized SQL statement.
-- Attaches `{ id, name, email, role, created_at }` to `req.user`.
-- Returns HTTP `401` if the header is missing, malformed, or does not match an existing user.
-
-This file is isolated so **Member 1** can replace it with real JWT authentication in **F1 / F2** without changing other teammates' route contracts.
-
----
-
-## Team Feature Split (Not Yet Implemented)
-
-- **Member 1**: Shared Foundation + **F1 / F2** (Authentication & Password Reset)
-- **Member 2**: **F3 / F4** (Ticket Creation, Listing, Filtering & Details)
-- **Member 3**: **F5 / F6** (Ticket Assignment, Status Workflow & Audit Logs)
+- Reads `Authorization: Bearer <token>`.
+- Verifies JWT signature, expiration, and `token_version` against MySQL.
+- Attaches `req.user = { id, name, email, role, created_at }`.
+- Returns `401` if the token is missing, expired, malformed, or invalidated after a password reset.

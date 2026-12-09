@@ -4,9 +4,9 @@ const TEAM_MODULES = [
   {
     member: 'Member 1',
     scope: 'Foundation + F1 & F2',
-    status: 'Foundation Ready',
+    status: 'Active (JWT + Reset)',
     details:
-      'Shared project setup, MySQL schema, seed data, temporary auth middleware, and upcoming JWT auth & password reset.',
+      'Shared setup, MySQL schema + token_version migration, JWT auth middleware, signup/login, and 15-minute single-use password reset.',
   },
   {
     member: 'Member 2',
@@ -27,7 +27,7 @@ const TEAM_MODULES = [
 const SCHEMA_TABLES = [
   {
     name: 'users',
-    columns: 'id, name, email, password, role, created_at',
+    columns: 'id, name, email, password, role, token_version, created_at',
   },
   {
     name: 'tickets',
@@ -53,8 +53,8 @@ export default function ArchitectureGrid() {
           <h2 className="text-sm font-semibold text-slate-900">Team Module Boundaries</h2>
         </div>
         <p className="mt-1 text-xs text-slate-500">
-          Features F1–F6 remain unimplemented on purpose so every teammate can build cleanly on the
-          shared foundation.
+          F1 &amp; F2 authentication are active. F3–F6 remain reserved for teammates using{' '}
+          <code className="text-slate-700">req.user</code>.
         </p>
 
         <div className="mt-4 space-y-3">
@@ -70,8 +70,8 @@ export default function ArchitectureGrid() {
                 </div>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                    item.status === 'Foundation Ready'
-                      ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
+                    item.status.startsWith('Active')
+                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
                       : 'bg-slate-100 text-slate-600'
                   }`}
                 >
