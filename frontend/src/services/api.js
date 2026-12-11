@@ -83,3 +83,36 @@ export function resetPassword(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+// F5 & F6: Ticket Assignment, Status Workflow & Audit Log
+export function fetchAgents() {
+  return request('/tickets/agents', { auth: true });
+}
+
+export function fetchTickets() {
+  return request('/tickets', { auth: true });
+}
+
+export function fetchTicketDetails(ticketId) {
+  return request(`/tickets/${encodeURIComponent(ticketId)}`, { auth: true });
+}
+
+export function fetchTicketLogs(ticketId) {
+  return request(`/tickets/${encodeURIComponent(ticketId)}/logs`, { auth: true });
+}
+
+export function assignTicket(ticketId, assignedTo) {
+  return request(`/tickets/${encodeURIComponent(ticketId)}/assign`, {
+    method: 'PATCH',
+    auth: true,
+    body: JSON.stringify({ assigned_to: Number(assignedTo) }),
+  });
+}
+
+export function updateTicketStatus(ticketId, payload) {
+  return request(`/tickets/${encodeURIComponent(ticketId)}/status`, {
+    method: 'PATCH',
+    auth: true,
+    body: JSON.stringify(payload),
+  });
+}
