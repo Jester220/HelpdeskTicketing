@@ -1,4 +1,5 @@
-import { Users, Table2, Layers } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Users, Table2, Layers, ArrowUpRight } from 'lucide-react';
 
 const TEAM_MODULES = [
   {
@@ -18,7 +19,8 @@ const TEAM_MODULES = [
   {
     member: 'Member 3',
     scope: 'F5 & F6',
-    status: 'Reserved',
+    status: 'Active (Assignment + Audit)',
+    to: '/operations',
     details:
       'Admin agent assignment, status workflow transitions, resolution notes, and transactional ticket_logs audit timeline.',
   },
@@ -53,8 +55,8 @@ export default function ArchitectureGrid() {
           <h2 className="text-sm font-semibold text-slate-900">Team Module Boundaries</h2>
         </div>
         <p className="mt-1 text-xs text-slate-500">
-          F1 &amp; F2 authentication are active. F3–F6 remain reserved for teammates using{' '}
-          <code className="text-slate-700">req.user</code>.
+          F1 &amp; F2 authentication and F5 &amp; F6 assignment/workflow are active. F3–F4 remain
+          reserved for Member 2 using <code className="text-slate-700">req.user</code>.
         </p>
 
         <div className="mt-4 space-y-3">
@@ -79,6 +81,17 @@ export default function ArchitectureGrid() {
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.details}</p>
+              {item.to && (
+                <div className="mt-2.5">
+                  <Link
+                    to={item.to}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  >
+                    <span>Open Assignment &amp; Audit Workspace</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              )}
             </div>
           ))}
         </div>

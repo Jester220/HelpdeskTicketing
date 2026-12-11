@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Ticket,
@@ -11,19 +12,59 @@ import {
   LogOut,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { fetchHealthStatus } from '../services/api';
 
 const NAV_ITEMS = [
-  { id: 'overview', label: 'Workspace Overview', icon: LayoutDashboard, active: true },
-  { id: 'auth', label: 'Auth & Security', icon: ShieldCheck, tag: 'Active', active: false },
-  { id: 'tickets', label: 'Tickets Queue', icon: Ticket, tag: 'F3 / F4', active: false },
-  { id: 'assignments', label: 'Assignment & Audit', icon: UserCheck, tag: 'F5 / F6', active: false },
+  { id: 'overview', label: 'Workspace Overview', icon: LayoutDashboard, to: '/', enabled: true },
+  { id: 'auth', label: 'Auth & Security', icon: ShieldCheck, tag: 'F1 / F2', enabled: false },
+  { id: 'tickets', label: 'Tickets Queue', icon: Ticket, tag: 'F3 / F4', enabled: false },
+  {
+    id: 'assignments',
+    label: 'Assignment & Audit',
+    icon: UserCheck,
+    tag: 'F5 / F6',
+    to: '/operations',
+    enabled: true,
+  },
 ];
 
-export default function LayoutShell({ children, healthData }) {
+export default function LayoutShell({ children, healthData: externalHealthData }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [localHealthData, setLocalHealthData] = useState(null);
   const { user, logout } = useAuth();
+  const location = useLocation();
 
+  useEffect(() => {
+    if (externalHealthData !== undefined) return;
+    let active = true;
+    fetchHealthStatus()
+      .then((res) => {
+        if (active) setLocalHealthData(res);
+      })
+      .catch(() => {
+        if (active) {
+          setLocalHealthData({
+            ok: false,
+            status: 0,
+            data: { database: 'disconnected' },
+          });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [externalHealthData]);
+
+  const healthData = externalHealthData !== undefined ? externalHealthData : localHealthData;
   const isHealthy = healthData?.ok && healthData?.data?.database === 'connected';
+
+  function isNavActive(item) {
+    if (!item.to) return false;
+    if (item.to === '/') return location.pathname === '/';
+    return (
+      location.pathname.startsWith(item.to) || location.pathname.startsWith('/tickets')
+    );
+  }
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col justify-between bg-white border-r border-slate-200/90">
@@ -45,15 +86,38 @@ export default function LayoutShell({ children, healthData }) {
           <nav className="space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
+              const active = isNavActive(item);
+
+              if (!item.enabled) {
+                return (
+                  <span
+                    key={item.id}
+                    aria-disabled="true"
+                    className="flex w-full cursor-not-allowed items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-400 opacity-75"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </span>
+                    {item.tag && (
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500">
+                        {item.tag}
+                      </span>
+                    )}
+                  </span>
+                );
+              }
+
               return (
-                <button
+                <Link
                   key={item.id}
-                  type="button"
-                  disabled={!item.active}
+                  to={item.to}
+                  onClick={() => setMobileOpen(false)}
+                  aria-current={active ? 'page' : undefined}
                   className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors duration-150 ${
-                    item.active
+                    active
                       ? 'bg-slate-900 text-white'
-                      : 'text-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-75'
+                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -61,11 +125,15 @@ export default function LayoutShell({ children, healthData }) {
                     <span>{item.label}</span>
                   </span>
                   {item.tag && (
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-500">
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+                        active ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
                       {item.tag}
                     </span>
                   )}
-                </button>
+                </Link>
               );
             })}
           </nav>
