@@ -84,34 +84,31 @@ export function resetPassword(payload) {
   });
 }
 
-// F5 & F6: Ticket Assignment, Status Workflow & Audit Log
-export function fetchAgents() {
-  return request('/tickets/agents', { auth: true });
-}
-
-export function fetchTickets() {
-  return request('/tickets', { auth: true });
-}
-
-export function fetchTicketDetails(ticketId) {
-  return request(`/tickets/${encodeURIComponent(ticketId)}`, { auth: true });
-}
-
-export function fetchTicketLogs(ticketId) {
-  return request(`/tickets/${encodeURIComponent(ticketId)}/logs`, { auth: true });
-}
-
-export function assignTicket(ticketId, assignedTo) {
-  return request(`/tickets/${encodeURIComponent(ticketId)}/assign`, {
-    method: 'PATCH',
+export function fetchTickets(filters = {}) {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      const trimmed = String(value).trim();
+      if (trimmed && trimmed !== 'all') {
+        params.set(key, trimmed);
+      }
+    }
+  });
+  const qs = params.toString();
+  return request(`/tickets${qs ? `?${qs}` : ''}`, {
     auth: true,
-    body: JSON.stringify({ assigned_to: Number(assignedTo) }),
   });
 }
 
-export function updateTicketStatus(ticketId, payload) {
-  return request(`/tickets/${encodeURIComponent(ticketId)}/status`, {
-    method: 'PATCH',
+export function fetchTicketById(ticketId) {
+  return request(`/tickets/${encodeURIComponent(ticketId)}`, {
+    auth: true,
+  });
+}
+
+export function createTicket(payload) {
+  return request('/tickets', {
+    method: 'POST',
     auth: true,
     body: JSON.stringify(payload),
   });

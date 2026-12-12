@@ -12,9 +12,9 @@ const TEAM_MODULES = [
   {
     member: 'Member 2',
     scope: 'F3 & F4',
-    status: 'Reserved',
+    status: 'Active (Create + Visibility)',
     details:
-      'Ticket creation, ticket code generation, listing filters, search, and ticket detail retrieval.',
+      'Ticket creation, sequential ticket code generation, role-based visibility, filters, search, and ticket detail retrieval.',
   },
   {
     member: 'Member 3',
@@ -55,8 +55,8 @@ export default function ArchitectureGrid() {
           <h2 className="text-sm font-semibold text-slate-900">Team Module Boundaries</h2>
         </div>
         <p className="mt-1 text-xs text-slate-500">
-          F1 &amp; F2 authentication and F5 &amp; F6 assignment/workflow are active. F3–F4 remain
-          reserved for Member 2 using <code className="text-slate-700">req.user</code>.
+          F1–F4 authentication &amp; ticketing are active. F5–F6 remain reserved for Member 3 using{' '}
+          <code className="text-slate-700">req.user</code>.
         </p>
 
         <div className="mt-4 space-y-3">

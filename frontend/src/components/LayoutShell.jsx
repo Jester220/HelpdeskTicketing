@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
   Ticket,
+  PlusCircle,
   UserCheck,
-  ShieldCheck,
   Database,
   Menu,
   X,
@@ -13,37 +13,24 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { fetchHealthStatus } from '../services/api';
-
-const NAV_ITEMS = [
-  { id: 'overview', label: 'Workspace Overview', icon: LayoutDashboard, to: '/', enabled: true },
-  { id: 'auth', label: 'Auth & Security', icon: ShieldCheck, tag: 'F1 / F2', enabled: false },
-  { id: 'tickets', label: 'Tickets Queue', icon: Ticket, tag: 'F3 / F4', enabled: false },
-  {
-    id: 'assignments',
-    label: 'Assignment & Audit',
-    icon: UserCheck,
-    tag: 'F5 / F6',
-    to: '/operations',
-    enabled: true,
-  },
-];
+import { getRoleScopeMeta } from './TicketBadges';
 
 export default function LayoutShell({ children, healthData: externalHealthData }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [localHealthData, setLocalHealthData] = useState(null);
+  const [internalHealth, setInternalHealth] = useState(null);
   const { user, logout } = useAuth();
   const location = useLocation();
 
   useEffect(() => {
-    if (externalHealthData !== undefined) return;
+    if (healthData !== undefined) return;
     let active = true;
     fetchHealthStatus()
       .then((res) => {
-        if (active) setLocalHealthData(res);
+        if (active) setInternalHealth(res);
       })
       .catch(() => {
         if (active) {
-          setLocalHealthData({
+          setInternalHealth({
             ok: false,
             status: 0,
             data: { database: 'disconnected' },
@@ -53,10 +40,50 @@ export default function LayoutShell({ children, healthData: externalHealthData }
     return () => {
       active = false;
     };
-  }, [externalHealthData]);
+  }, [healthData]);
 
-  const healthData = externalHealthData !== undefined ? externalHealthData : localHealthData;
-  const isHealthy = healthData?.ok && healthData?.data?.database === 'connected';
+  const effectiveHealth = healthData !== undefined ? healthData : internalHealth;
+  const isHealthy = effectiveHealth?.ok && effectiveHealth?.data?.database === 'connected';
+  const scopeMeta = getRoleScopeMeta(user?.role);
+
+  const navItems = [
+    {
+      id: 'overview',
+      label: 'Workspace Overview',
+      icon: LayoutDashboard,
+      to: '/',
+      isActive: location.pathname === '/',
+      enabled: true,
+    },
+    {
+      id: 'tickets',
+      label: scopeMeta.navLabel,
+      icon: Ticket,
+      to: '/tickets',
+      tag: 'F4',
+      isActive:
+        location.pathname === '/tickets' ||
+        (location.pathname.startsWith('/tickets/') && location.pathname !== '/tickets/new'),
+      enabled: true,
+    },
+    {
+      id: 'create-ticket',
+      label: 'Create Ticket',
+      icon: PlusCircle,
+      to: '/tickets/new',
+      tag: 'F3',
+      isActive: location.pathname === '/tickets/new',
+      enabled: true,
+    },
+    {
+      id: 'assignments',
+      label: 'Assignment & Audit',
+      icon: UserCheck,
+      tag: 'F5 / F6',
+      isActive: false,
+      enabled: false,
+    },
+  ];
 
   function isNavActive(item) {
     if (!item.to) return false;
@@ -84,16 +111,15 @@ export default function LayoutShell({ children, healthData: externalHealthData }
             Navigation
           </p>
           <nav className="space-y-1">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
-              const active = isNavActive(item);
-
               if (!item.enabled) {
                 return (
-                  <span
+                  <button
                     key={item.id}
-                    aria-disabled="true"
-                    className="flex w-full cursor-not-allowed items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-400 opacity-75"
+                    type="button"
+                    disabled
+                    className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-75"
                   >
                     <span className="flex items-center gap-2.5">
                       <Icon className="h-4 w-4 shrink-0" />
@@ -104,18 +130,17 @@ export default function LayoutShell({ children, healthData: externalHealthData }
                         {item.tag}
                       </span>
                     )}
-                  </span>
+                  </button>
                 );
               }
 
               return (
-                <Link
+                <NavLink
                   key={item.id}
                   to={item.to}
                   onClick={() => setMobileOpen(false)}
-                  aria-current={active ? 'page' : undefined}
                   className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors duration-150 ${
-                    active
+                    item.isActive
                       ? 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                   }`}
@@ -127,13 +152,15 @@ export default function LayoutShell({ children, healthData: externalHealthData }
                   {item.tag && (
                     <span
                       className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
-                        active ? 'bg-slate-800 text-slate-200' : 'bg-slate-100 text-slate-500'
+                        item.isActive
+                          ? 'bg-slate-800 text-slate-200'
+                          : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       {item.tag}
                     </span>
                   )}
-                </Link>
+                </NavLink>
               );
             })}
           </nav>
@@ -152,7 +179,7 @@ export default function LayoutShell({ children, healthData: externalHealthData }
           <div className="mt-2 flex items-center gap-1.5 text-xs">
             <span
               className={`h-2 w-2 rounded-full ${
-                healthData === null
+                effectiveHealth === null
                   ? 'bg-slate-300'
                   : isHealthy
                     ? 'bg-emerald-500'
@@ -160,7 +187,7 @@ export default function LayoutShell({ children, healthData: externalHealthData }
               }`}
             />
             <span className="font-medium text-slate-700">
-              {healthData === null
+              {effectiveHealth === null
                 ? 'Checking...'
                 : isHealthy
                   ? 'Connected'
