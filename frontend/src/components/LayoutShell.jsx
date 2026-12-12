@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { fetchHealthStatus } from '../services/api';
 import { getRoleScopeMeta } from './TicketBadges';
 
-export default function LayoutShell({ children, healthData }) {
+export default function LayoutShell({ children, healthData: externalHealthData }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [internalHealth, setInternalHealth] = useState(null);
   const { user, logout } = useAuth();
@@ -84,6 +84,14 @@ export default function LayoutShell({ children, healthData }) {
       enabled: false,
     },
   ];
+
+  function isNavActive(item) {
+    if (!item.to) return false;
+    if (item.to === '/') return location.pathname === '/';
+    return (
+      location.pathname.startsWith(item.to) || location.pathname.startsWith('/tickets')
+    );
+  }
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col justify-between bg-white border-r border-slate-200/90">

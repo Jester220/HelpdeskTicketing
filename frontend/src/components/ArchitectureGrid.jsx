@@ -1,4 +1,5 @@
-import { Users, Table2, Layers } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Users, Table2, Layers, ArrowUpRight } from 'lucide-react';
 
 const TEAM_MODULES = [
   {
@@ -18,7 +19,8 @@ const TEAM_MODULES = [
   {
     member: 'Member 3',
     scope: 'F5 & F6',
-    status: 'Reserved',
+    status: 'Active (Assignment + Audit)',
+    to: '/operations',
     details:
       'Admin agent assignment, status workflow transitions, resolution notes, and transactional ticket_logs audit timeline.',
   },
@@ -79,6 +81,17 @@ export default function ArchitectureGrid() {
                 </span>
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{item.details}</p>
+              {item.to && (
+                <div className="mt-2.5">
+                  <Link
+                    to={item.to}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+                  >
+                    <span>Open Assignment &amp; Audit Workspace</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              )}
             </div>
           ))}
         </div>
