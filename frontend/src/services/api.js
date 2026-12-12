@@ -83,3 +83,33 @@ export function resetPassword(payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function fetchTickets(filters = {}) {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      const trimmed = String(value).trim();
+      if (trimmed && trimmed !== 'all') {
+        params.set(key, trimmed);
+      }
+    }
+  });
+  const qs = params.toString();
+  return request(`/tickets${qs ? `?${qs}` : ''}`, {
+    auth: true,
+  });
+}
+
+export function fetchTicketById(ticketId) {
+  return request(`/tickets/${encodeURIComponent(ticketId)}`, {
+    auth: true,
+  });
+}
+
+export function createTicket(payload) {
+  return request('/tickets', {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify(payload),
+  });
+}
